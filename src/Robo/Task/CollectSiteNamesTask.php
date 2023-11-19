@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types = 1);
+declare(strict_types=1);
 
 namespace Drupal\marvin_incubator\Robo\Task;
 
@@ -27,6 +27,9 @@ class CollectSiteNamesTask extends BaseTask {
     return $this;
   }
 
+  /**
+   * @phpstan-param marvin-incubator-robo-task-collect-site-names-options $options
+   */
   public function setOptions(array $options): static {
     parent::setOptions($options);
 

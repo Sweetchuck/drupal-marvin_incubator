@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types = 1);
+declare(strict_types=1);
 
 namespace Drupal\Tests\marvin_incubator\Integration;
 
@@ -10,10 +10,7 @@ namespace Drupal\Tests\marvin_incubator\Integration;
  */
 class MarvinLintPhpcsTest extends CommandsTestCase {
 
-  /**
-   * {@inheritdoc}
-   */
-  protected $drushCommand = 'marvin:lint:phpcs';
+  protected string $drushCommand = 'marvin:lint:phpcs';
 
   /**
    * {@inheritdoc}

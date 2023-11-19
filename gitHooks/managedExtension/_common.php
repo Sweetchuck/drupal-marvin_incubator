@@ -5,7 +5,7 @@
  * Git hook callback handler for managed extensions.
  */
 
-declare(strict_types = 1);
+declare(strict_types=1);
 
 use Drupal\marvin_incubator\GitHookHandler;
 
@@ -34,7 +34,7 @@ call_user_func(function () {
       $packagePath,
       $rootProjectDir,
       $composerExecutable,
-      $marvinIncubatorDir
+      $marvinIncubatorDir,
     )
     ->writeHeader()
     ->doIt();

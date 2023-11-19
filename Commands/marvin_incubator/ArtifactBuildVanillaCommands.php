@@ -1,16 +1,21 @@
 <?php
 
-declare(strict_types = 1);
+declare(strict_types=1);
 
 namespace Drush\Commands\marvin_incubator;
 
+use Consolidation\AnnotatedCommand\Hooks\HookManager;
 use Drupal\marvin\Robo\ArtifactCollectFilesTaskLoader;
 use Drupal\marvin\Robo\CopyFilesTaskLoader;
 use Drupal\marvin\Robo\PrepareDirectoryTaskLoader;
 use Drupal\marvin\Robo\VersionNumberTaskLoader;
+use Drupal\marvin_incubator\Attributes\ValidatePackageNames;
 use Drupal\marvin_incubator\CommandsBaseTrait;
+use Drush\Attributes as CLI;
+use Drush\Boot\DrupalBootLevels;
 use Drush\Commands\marvin\ArtifactBuildCommandsBase;
 use Robo\Collection\CollectionBuilder;
+use Robo\Contract\TaskInterface;
 use Robo\State\Data as RoboStateData;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -29,7 +34,8 @@ class ArtifactBuildVanillaCommands extends ArtifactBuildCommandsBase {
     return TRUE;
   }
 
-  protected function getTaskCollectChildExtensionDirs() {
+  protected function getTaskCollectChildExtensionDirs(): \Closure|TaskInterface {
+    // @todo Why not this? \Drupal\marvin_incubator\Robo\Task\ManagedDrupalExtensionListTask.
     return function (RoboStateData $data): int {
       $data['customExtensionDirs'] = $this->getManagedDrupalExtensions();
 
@@ -38,8 +44,12 @@ class ArtifactBuildVanillaCommands extends ArtifactBuildCommandsBase {
   }
 
   /**
-   * @hook on-event marvin:artifact:types
+   * @phpstan-return array<string, marvin-incubator-artifact-type-info>
    */
+  #[CLI\Hook(
+    type: HookManager::ON_EVENT,
+    target: 'marvin:artifact:types',
+  )]
   public function onEventMarvinArtifactTypes(string $projectType): array {
     $types = [];
 
@@ -54,20 +64,34 @@ class ArtifactBuildVanillaCommands extends ArtifactBuildCommandsBase {
   }
 
   /**
-   * @command marvin:artifact:build:vanilla
-   * @bootstrap none
-   *
-   * @marvinArgPackages packages
+   * @param string[] $packageNames
    */
-  public function artifactBuildVanilla(array $packages): CollectionBuilder {
+  #[CLI\Command(name: 'marvin:artifact:build:vanilla')]
+  #[CLI\Help(
+    description: 'Build Vanilla artifacts.',
+  )]
+  #[CLI\Bootstrap(level: DrupalBootLevels::NONE)]
+  #[CLI\Argument(
+    name: 'packageNames',
+    description: 'Package names.',
+  )]
+  #[ValidatePackageNames(
+    locators: [
+      [
+        'type' => 'argument',
+        'name' => 'packageNames',
+      ],
+    ],
+  )]
+  public function cmdArtifactBuildVanillaExecute(array $packageNames): CollectionBuilder {
     $cb = $this->collectionBuilder();
 
-    $packages = array_intersect_key(
+    $packageNames = array_intersect_key(
       $this->getManagedDrupalExtensions(),
-      array_flip($packages)
+      array_flip($packageNames)
     );
 
-    foreach ($packages as $packageName => $packagePath) {
+    foreach ($packageNames as $packageName => $packagePath) {
       $cb->addTask($this->delegate('vanilla', $packageName, $packagePath));
     }
 
@@ -75,15 +99,19 @@ class ArtifactBuildVanillaCommands extends ArtifactBuildCommandsBase {
   }
 
   /**
-   * @hook on-event marvin:artifact:build:vanilla
-   *
    * @noinspection PhpUnusedParameterInspection
+   *
+   * @phpstan-return array<string, marvin-task-definition>
    */
+  #[CLI\Hook(
+    type: HookManager::ON_EVENT,
+    target: 'marvin:artifact:build:vanilla',
+  )]
   public function onEventMarvinArtifactBuildVanilla(
     InputInterface $input,
     OutputInterface $output,
     string $packageName,
-    string $packagePath
+    string $packagePath,
   ): array {
     $buildDir = $this->getConfig()->get('marvin.buildDir');
 

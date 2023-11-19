@@ -1,11 +1,12 @@
 <?php
 
-declare(strict_types = 1);
+declare(strict_types=1);
 
 namespace Drush\Commands\marvin_incubator;
 
 use Consolidation\AnnotatedCommand\CommandData;
 use Consolidation\AnnotatedCommand\CommandResult;
+use Consolidation\AnnotatedCommand\Hooks\HookManager;
 use Consolidation\OutputFormatters\StructuredData\RowsOfFields;
 use Drupal\marvin\Utils as MarvinUtils;
 use Drupal\marvin_incubator\CommandsBaseTrait;
@@ -20,11 +21,14 @@ class ManagedDrupalExtensionCommands extends CommandsBase {
   use CommandsBaseTrait;
 
   /**
-   * Lists the managed Drupal extensions.
-   *
    * @noinspection PhpUnusedParameterInspection
+   *
+   * @phpstan-param array{format: string} $options
    */
   #[CLI\Command(name: 'marvin:managed-drupal-extension:list')]
+  #[CLI\Help(
+    description: 'Lists the managed Drupal extensions.',
+  )]
   #[CLI\Bootstrap(level: DrupalBootLevels::NONE)]
   #[CLI\FieldLabels(
     labels: [
@@ -37,7 +41,19 @@ class ManagedDrupalExtensionCommands extends CommandsBase {
       'pathInstalled' => 'Installed path',
     ],
   )]
-  public function cmdManagedDrupalExtensionListExecute(
+  #[CLI\DefaultTableFields(
+    fields: [
+      'type',
+      'name',
+      'projectVendor',
+      'projectName',
+      'path',
+      'pathRelative',
+      'pathInstalled',
+    ],
+  )]
+  #[CLI\FilterDefaultField(field: 'name')]
+  public function cmdListExecute(
     array $options = [
       'format' => 'table',
     ],
@@ -45,10 +61,11 @@ class ManagedDrupalExtensionCommands extends CommandsBase {
     return CommandResult::data($this->getManagedDrupalExtensions());
   }
 
-  /**
-   * @hook process marvin:managed-drupal-extension:list
-   */
-  public function cmdMarvinManagedDrupalExtensionListProcess($result, CommandData $commandData) {
+  #[CLI\Hook(
+    type: HookManager::PROCESS_RESULT,
+    target: 'marvin:managed-drupal-extension:list',
+  )]
+  public function cmdListProcess(mixed $result, CommandData $commandData): void {
     if (!($result instanceof CommandResult)) {
       return;
     }
@@ -78,13 +95,10 @@ class ManagedDrupalExtensionCommands extends CommandsBase {
     $result->setOutputData($extensions);
   }
 
-  /**
-   * Add a new managed extension.
-   *
-   * @param string $path
-   *   Relative path to the extension.
-   */
   #[CLI\Command(name: 'marvin:managed-drupal-extension:add')]
+  #[CLI\Help(
+    description: 'Add a new Drupal extension.',
+  )]
   #[CLI\Argument(
     name: 'path',
     description: 'Relative path to the extension.',
@@ -94,7 +108,7 @@ class ManagedDrupalExtensionCommands extends CommandsBase {
     name: "drush marvin:managed-drupal-extension:add '../../drupal/foo-1.x'",
     description: 'Adds "drupal/foo:1.x-dev" to the project.',
   )]
-  public function cmdMarvinManagedDrupalExtensionAddExecute(
+  public function cmdAddExecute(
     string $path,
   ): CollectionBuilder {
     // @todo If not exists then download (git clone) it automatically.

@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types = 1);
+declare(strict_types=1);
 
 namespace Drupal\marvin_incubator;
 
@@ -17,6 +17,9 @@ trait CommandsBaseTrait {
 
   protected ?string $drupalRoot = NULL;
 
+  /**
+   * @phpstan-var null|array<string, marvin-incubator-managed-drupal-extension>
+   */
   protected ?array $managedDrupalExtensions = NULL;
 
   /**

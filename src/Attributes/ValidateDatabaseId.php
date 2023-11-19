@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types = 1);
+declare(strict_types=1);
 
 namespace Drupal\marvin_incubator\Attributes;
 
@@ -10,15 +10,18 @@ use Drush\Commands\marvin_incubator\BaseHooksCommands;
 #[\Attribute(\Attribute::TARGET_METHOD)]
 class ValidateDatabaseId {
 
-  protected array $locators = [];
-
+  /**
+   * @param string[] $locators
+   */
   public function __construct(
-    array $locators,
+    protected array $locators,
   ) {
-    $this->locators = $locators;
   }
 
-  public static function handle(\ReflectionAttribute $attribute, CommandInfo $commandInfo) {
+  /**
+   * @phpstan-param \ReflectionAttribute<object> $attribute
+   */
+  public static function handle(\ReflectionAttribute $attribute, CommandInfo $commandInfo): void {
     $args = $attribute->getArguments();
     $commandInfo->addAnnotation(
       BaseHooksCommands::TAG_VALIDATE_MARVIN_DATABASE_ID,

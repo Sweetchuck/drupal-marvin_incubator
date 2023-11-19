@@ -1,12 +1,13 @@
 <?php
 
-declare(strict_types = 1);
+declare(strict_types=1);
 
 namespace Drush\Commands\marvin_incubator;
 
 use Consolidation\AnnotatedCommand\AnnotationData;
 use Consolidation\AnnotatedCommand\CommandData;
 use Consolidation\AnnotatedCommand\CommandResult;
+use Consolidation\AnnotatedCommand\Hooks\HookManager;
 use Drupal\marvin\DatabaseVariantTrait;
 use Drupal\marvin\PhpVariantTrait;
 use Drupal\marvin\Utils as MarvinUtils;
@@ -35,6 +36,9 @@ class SiteCommands extends CommandsBase {
 
   protected Filesystem $fs;
 
+  /**
+   * @phpstan-var array<string, string[]>
+   */
   protected array $protectedSiteNames = [
     'list' => ['simpletest'],
     'create' => ['default', 'simpletest'],
@@ -52,15 +56,12 @@ class SiteCommands extends CommandsBase {
   }
 
   /**
-   * Lists all sites.
-   *
-   * @param array $options
-   *   List of available CLI options.
-   *
-   * @option string $format
-   *   Default: yaml.
+   * @phpstan-param array{format: string} $options
    */
   #[CLI\Command(name: 'marvin:site:list')]
+  #[CLI\Help(
+    description: 'Lists all sites.',
+  )]
   #[CLI\Bootstrap(level: DrupalBootLevels::ROOT)]
   public function cmdListExecute(
     array $options = [
@@ -71,15 +72,36 @@ class SiteCommands extends CommandsBase {
   }
 
   /**
-   * Shows information about one specific site.
-   *
-   * @command marvin:site:info
-   *
-   * @bootstrap root
+   * @phpstan-param array{format: string} $options
    */
   #[CLI\Command(name: 'marvin:site:info')]
+  #[CLI\Help(
+    description: 'Shows information about one specific site.',
+  )]
   #[CLI\Bootstrap(level: DrupalBootLevels::ROOT)]
-  public function cmdInfoExecute(): CommandResult {
+  #[CLI\Argument(
+    name: 'siteDir',
+    description: 'Site directory',
+  )]
+  #[CLI\FieldLabels(
+    labels: [
+      'id' => 'ID',
+      'label' => 'Label',
+    ],
+  )]
+  #[CLI\DefaultTableFields(
+    fields: [
+      'id',
+      'label',
+    ],
+  )]
+  #[CLI\FilterDefaultField(field: 'id')]
+  public function cmdInfoExecute(
+    string $siteDir,
+    array $options = [
+      'format' => 'yaml',
+    ],
+  ): CommandResult {
     // @todo Implement.
     return CommandResult::dataWithExitCode(
       'Not implemented yet',
@@ -88,15 +110,13 @@ class SiteCommands extends CommandsBase {
   }
 
   /**
-   * @param \Symfony\Component\Console\Input\InputInterface $input
-   * @param \Symfony\Component\Console\Output\OutputInterface $output
-   * @param \Consolidation\AnnotatedCommand\AnnotationData<string, mixed> $annotationData
-   *
-   * @hook interact marvin:site:create
-   *
-   * @link https://github.com/consolidation/annotated-command#interact-hook
+   * @phpstan-param \Consolidation\AnnotatedCommand\AnnotationData<string, mixed> $annotationData
    */
-  public function cmdMarvinSiteCreateInteract(
+  #[CLI\Hook(
+    type: HookManager::INTERACT,
+    target: 'marvin:site:create',
+  )]
+  public function cmdCreateInteract(
     InputInterface $input,
     OutputInterface $output,
     AnnotationData $annotationData,
@@ -114,8 +134,12 @@ class SiteCommands extends CommandsBase {
   }
 
   /**
-   * @hook validate marvin:site:create
+   * @throws \Exception
    */
+  #[CLI\Hook(
+    type: HookManager::ARGUMENT_VALIDATOR,
+    target: 'marvin:site:create',
+  )]
   public function cmdCreateValidate(CommandData $commandData): void {
     $siteName = $commandData->input()->getArgument('siteName');
     if (in_array($siteName, $this->protectedSiteNames['create'])) {
@@ -124,22 +148,30 @@ class SiteCommands extends CommandsBase {
   }
 
   /**
-   * Creates a new site under the DRUPAL_ROOT/sites/.
-   *
-   * @param string $siteName
-   *   Site name. For example: "sandbox01".
-   * @param string $databaseId
-   *   Example: my0800, pg15, sqlite.
+   * @todo Provide a "suggestedValues" callback for "databaseId" argument.
    */
   #[CLI\Command(name: 'marvin:site:create')]
+  #[CLI\Help(
+    description: 'Creates a new site under the DRUPAL_ROOT/sites/.'
+  )]
   #[CLI\Bootstrap(level: DrupalBootLevels::NONE)]
   #[CLI\Argument(
     name: 'siteName',
-    description: 'Machine name of the new site.',
+    description: 'Machine name of the new site. For example: "sandbox01".',
   )]
   #[CLI\Argument(
     name: 'databaseId',
-    description: 'Database ID.',
+    description: <<< 'TEXT'
+      Database ID.
+      Available values are depends on the following config:
+      ```
+      ./vendor/bin/drush --config='drush' marvin:drush-config | yq '.marvin.database.variant'
+      ```
+      Related items:
+        - HTTP server config
+        - DRUPAL_ROOT/sites/sites.php
+        - DRUPAL_ROOT/sites/settings.php
+      TEXT,
   )]
   #[MarvinIncubatorCLI\ValidateRegexp(
     locators: [
@@ -160,10 +192,12 @@ class SiteCommands extends CommandsBase {
   }
 
   /**
-   * @hook on-event marvin:site:create
-   *
-   * @link https://github.com/consolidation/annotated-command#on-event-hook
+   * @phpstan-return array<string, marvin-task-definition>
    */
+  #[CLI\Hook(
+    type: HookManager::ON_EVENT,
+    target: 'marvin:site:create',
+  )]
   public function onEventMarvinSiteCreate(
     InputInterface $input,
     OutputInterface $output,
@@ -180,10 +214,14 @@ class SiteCommands extends CommandsBase {
     $tasks += $this->getTaskDefsSiteCreateDrush();
     $tasks += $this->getTaskDefsSiteCreateInstall();
     $tasks += $this->getTaskDefsSiteCreateFavicon();
+    $tasks += $this->getTaskDefsSiteCreateResultInfo();
 
     return $tasks;
   }
 
+  /**
+   * @phpstan-return array<string, marvin-task-definition>
+   */
   protected function getTaskDefsSiteCreateInit(
     string $site,
     string $databaseId,
@@ -218,6 +256,9 @@ class SiteCommands extends CommandsBase {
     ];
   }
 
+  /**
+   * @phpstan-return array<string, marvin-task-definition>
+   */
   protected function getTaskDefsSiteCreateValidate(): array {
     return [
       'marvin_incubator.validate' => [
@@ -256,6 +297,9 @@ class SiteCommands extends CommandsBase {
     ];
   }
 
+  /**
+   * @phpstan-return array<string, marvin-task-definition>
+   */
   protected function getTaskDefsSiteCreateDirectories(): array {
     return [
       'marvin_incubator.directories.create' => [
@@ -288,6 +332,9 @@ class SiteCommands extends CommandsBase {
     ];
   }
 
+  /**
+   * @phpstan-return array<string, marvin-task-definition>
+   */
   protected function getTaskDefsSiteCreateHashSalt(): array {
     return [
       'marvin_incubator.hash_salt_txt.create' => [
@@ -319,6 +366,9 @@ class SiteCommands extends CommandsBase {
     ];
   }
 
+  /**
+   * @phpstan-return array<string, marvin-task-definition>
+   */
   protected function getTaskDefsSiteCreateSettingsPhp(): array {
     return [
       'marvin_incubator.settings_php.create' => [
@@ -353,7 +403,7 @@ class SiteCommands extends CommandsBase {
           $docroot = $state['drupalRootDir'];
           $siteFull = "{$state['site']}.{$state['databaseId']}";
           $filePath = "$docroot/sites/$siteFull/settings.php";
-          $fileContent = file_get_contents($filePath);
+          $fileContent = file_get_contents($filePath) ?: '';
 
           $prefix = "\$config['olivero.settings']['base_primary_color']";
           $fileContent = preg_replace(
@@ -370,6 +420,9 @@ class SiteCommands extends CommandsBase {
     ];
   }
 
+  /**
+   * @phpstan-return array<string, marvin-task-definition>
+   */
   protected function getTaskDefsSiteCreateDrush(): array {
     return [
       'marvin_incubator.drush_site.create' => [
@@ -430,6 +483,9 @@ class SiteCommands extends CommandsBase {
     ];
   }
 
+  /**
+   * @phpstan-return array<string, marvin-task-definition>
+   */
   protected function getTaskDefsSiteCreateInstall(): array {
     return [
       'marvin_incubator.install' => [
@@ -492,6 +548,9 @@ class SiteCommands extends CommandsBase {
     ];
   }
 
+  /**
+   * @phpstan-return array<string, marvin-task-definition>
+   */
   protected function getTaskDefsSiteCreateFavicon(): array {
     return [
       'marvin_incubator.favicon.create' => [
@@ -512,7 +571,7 @@ class SiteCommands extends CommandsBase {
           }
 
           $content = strtr(
-            file_get_contents($src),
+            file_get_contents($src) ?: '',
             [
               '#009cde' => $state['primaryColor'],
             ],
@@ -555,8 +614,42 @@ class SiteCommands extends CommandsBase {
   }
 
   /**
-   * @hook validate marvin:site:delete
+   * @phpstan-return array<string, marvin-task-definition>
    */
+  protected function getTaskDefsSiteCreateResultInfo(): array {
+    return [
+      'marvin_incubator.result.info' => [
+        'weight' => 999,
+        'task' => function (RoboState $state): int {
+          $drushAlias = sprintf(
+            '@%s.%s-%s',
+            $state['site'],
+            $state['databaseId'],
+            $state['phpId'],
+          );
+          $logger = $this->getLogger();
+          $logger->info(
+            "For more information about the newly created site run the following command:\n{command}",
+            [
+              'command' => "./vendor/bin/drush --config='drush' $drushAlias core:status",
+            ],
+          );
+
+          return 0;
+        },
+      ],
+    ];
+  }
+
+  /**
+   * @param \Consolidation\AnnotatedCommand\CommandData<string, mixed> $commandData
+   *
+   * @throws \Exception
+   */
+  #[CLI\Hook(
+    type: HookManager::ARGUMENT_VALIDATOR,
+    target: 'marvin:site:delete',
+  )]
   public function cmdDeleteValidate(CommandData $commandData): void {
     $siteName = $commandData->input()->getArgument('siteName');
     if (in_array($siteName, $this->protectedSiteNames['delete'])) {
@@ -565,22 +658,24 @@ class SiteCommands extends CommandsBase {
   }
 
   /**
-   * Deletes one specific site.
-   *
-   * @param string $siteName
-   *   Site machine-name.
-   *
    * @todo Confirmation question.
    * @todo Delete only one specific database variant.
    */
   #[CLI\Command(name: 'marvin:site:delete')]
+  #[CLI\Help(
+    description: 'Deletes one specific site.',
+    synopsis: <<< 'TEXT'
+      To list the available sites run the following command:
+      drush --config='drush' marvin:site:list
+      TEXT,
+  )]
   #[CLI\Bootstrap(level: DrupalBootLevels::ROOT)]
   #[CLI\Argument(
     name: 'siteName',
     description: 'Machine-name of the site to delete.',
   )]
   public function cmdDeleteExecute(string $siteName): CollectionBuilder {
-    // @todo Delete other resources as well. Database, Solr core.
+    // @todo Delete other resources as well. MySQL, Redis, Solr, ElasticSearch.
     return $this
       ->collectionBuilder()
       ->addTask(
@@ -589,8 +684,6 @@ class SiteCommands extends CommandsBase {
           ->setDrupalRoot('.')
           ->setSiteName($siteName)
       );
-    // Currently sites.php has a dynamic content. No need to delete.
-    // ->addTask($this->getTaskMarvinGenerateSitesPhp($this->getConfigDatabaseVariants())).
   }
 
   protected function getSiteDirPattern(): string {
@@ -598,6 +691,8 @@ class SiteCommands extends CommandsBase {
   }
 
   /**
+   * @phpstan-param array{r: int|float, g: int|float, b: int|float} $color
+   *
    * @todo Move this method into some utility class.
    */
   protected function rgb2hex(array $color): string {
@@ -610,6 +705,8 @@ class SiteCommands extends CommandsBase {
   }
 
   /**
+   * @phpstan-return array{r: int|float, g: int|float, b: int|float}
+   *
    * @todo Move this method into some utility class.
    */
   protected function randomRgbByBrightness(int $brightnessMin, int $brightnessMax): array {
@@ -624,6 +721,8 @@ class SiteCommands extends CommandsBase {
 
   /**
    * @todo Move this method into some utility class.
+   *
+   * @phpstan-return array{r: int|float, g: int|float, b: int|float}
    */
   protected function hsl2rgb(int $h, int $s, int $l): array {
     assert(0 <= $h && $h <= 359);
@@ -658,7 +757,7 @@ class SiteCommands extends CommandsBase {
   /**
    * @todo Move this method into some utility class.
    */
-  protected function hue2rgb($v1, $v2, $vH): int|float {
+  protected function hue2rgb(int|float $v1, int|float $v2, int|float $vH): int|float {
     if ($vH < 0) {
       $vH += 1;
     }

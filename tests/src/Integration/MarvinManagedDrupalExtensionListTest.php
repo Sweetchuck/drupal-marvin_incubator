@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types = 1);
+declare(strict_types=1);
 
 namespace Drupal\Tests\marvin_incubator\Integration;
 
@@ -12,6 +12,9 @@ use Symfony\Component\Yaml\Yaml;
  */
 class MarvinManagedDrupalExtensionListTest extends CommandsTestCase {
 
+  /**
+   * @phpstan-return array<string, mixed>
+   */
   public function casesExecuteDrushCommand(): array {
     $miRootDir = $this->getMarvinIncubatorRootDir();
     $extensions = [];
