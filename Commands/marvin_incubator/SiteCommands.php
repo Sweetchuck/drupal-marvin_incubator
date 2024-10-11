@@ -15,7 +15,15 @@ use Drupal\marvin_incubator\Attributes as MarvinIncubatorCLI;
 use Drupal\marvin_incubator\Robo\CollectSiteNamesTaskLoader;
 use Drupal\marvin_incubator\Robo\SiteTaskLoader;
 use Drupal\marvin_incubator\Utils as MarvinIncubatorUtils;
-use Drush\Attributes as CLI;
+use Drush\Attributes\Argument as CliArgument;
+use Drush\Attributes\Bootstrap as CliBootstrap;
+use Drush\Attributes\Command as CliCommand;
+use Drush\Attributes\FieldLabels as CliFieldLabels;
+use Drush\Attributes\DefaultTableFields as CliDefaultTableFields;
+use Drush\Attributes\FilterDefaultField as CliFilterDefaultField;
+use Drush\Attributes\Help as CliHelp;
+use Drush\Attributes\Hook as CliHook;
+use Drush\Attributes\Option as CliOption;
 use Drush\Boot\DrupalBootLevels;
 use Drush\Commands\marvin\CommandsBase;
 use Robo\Collection\CollectionBuilder;
@@ -58,11 +66,15 @@ class SiteCommands extends CommandsBase {
   /**
    * @phpstan-param array{format: string} $options
    */
-  #[CLI\Command(name: 'marvin:site:list')]
-  #[CLI\Help(
+  #[CliCommand(name: 'marvin:site:list')]
+  #[CliHelp(
     description: 'Lists all sites.',
   )]
-  #[CLI\Bootstrap(level: DrupalBootLevels::ROOT)]
+  #[CliBootstrap(level: DrupalBootLevels::ROOT)]
+  #[CliOption(
+    name: 'format',
+    description: 'Output format.',
+  )]
   public function cmdListExecute(
     array $options = [
       'format' => 'yaml',
@@ -74,28 +86,28 @@ class SiteCommands extends CommandsBase {
   /**
    * @phpstan-param array{format: string} $options
    */
-  #[CLI\Command(name: 'marvin:site:info')]
-  #[CLI\Help(
+  #[CliCommand(name: 'marvin:site:info')]
+  #[CliHelp(
     description: 'Shows information about one specific site.',
   )]
-  #[CLI\Bootstrap(level: DrupalBootLevels::ROOT)]
-  #[CLI\Argument(
+  #[CliBootstrap(level: DrupalBootLevels::ROOT)]
+  #[CliArgument(
     name: 'siteDir',
     description: 'Site directory',
   )]
-  #[CLI\FieldLabels(
+  #[CliFieldLabels(
     labels: [
       'id' => 'ID',
       'label' => 'Label',
     ],
   )]
-  #[CLI\DefaultTableFields(
+  #[CliDefaultTableFields(
     fields: [
       'id',
       'label',
     ],
   )]
-  #[CLI\FilterDefaultField(field: 'id')]
+  #[CliFilterDefaultField(field: 'id')]
   public function cmdInfoExecute(
     string $siteDir,
     array $options = [
@@ -112,7 +124,7 @@ class SiteCommands extends CommandsBase {
   /**
    * @phpstan-param \Consolidation\AnnotatedCommand\AnnotationData<string, mixed> $annotationData
    */
-  #[CLI\Hook(
+  #[CliHook(
     type: HookManager::INTERACT,
     target: 'marvin:site:create',
   )]
@@ -136,7 +148,7 @@ class SiteCommands extends CommandsBase {
   /**
    * @throws \Exception
    */
-  #[CLI\Hook(
+  #[CliHook(
     type: HookManager::ARGUMENT_VALIDATOR,
     target: 'marvin:site:create',
   )]
@@ -150,16 +162,16 @@ class SiteCommands extends CommandsBase {
   /**
    * @todo Provide a "suggestedValues" callback for "databaseId" argument.
    */
-  #[CLI\Command(name: 'marvin:site:create')]
-  #[CLI\Help(
+  #[CliCommand(name: 'marvin:site:create')]
+  #[CliHelp(
     description: 'Creates a new site under the DRUPAL_ROOT/sites/.'
   )]
-  #[CLI\Bootstrap(level: DrupalBootLevels::NONE)]
-  #[CLI\Argument(
+  #[CliBootstrap(level: DrupalBootLevels::NONE)]
+  #[CliArgument(
     name: 'siteName',
     description: 'Machine name of the new site. For example: "sandbox01".',
   )]
-  #[CLI\Argument(
+  #[CliArgument(
     name: 'databaseId',
     description: <<< 'TEXT'
       Database ID.
@@ -194,7 +206,7 @@ class SiteCommands extends CommandsBase {
   /**
    * @phpstan-return array<string, marvin-task-definition>
    */
-  #[CLI\Hook(
+  #[CliHook(
     type: HookManager::ON_EVENT,
     target: 'marvin:site:create',
   )]
@@ -204,7 +216,7 @@ class SiteCommands extends CommandsBase {
     string $site,
     string $databaseId,
   ): array {
-    $phpId = '0802';
+    $phpId = '0803';
 
     $tasks = $this->getTaskDefsSiteCreateInit($site, $databaseId, $phpId);
     $tasks += $this->getTaskDefsSiteCreateValidate();
@@ -237,7 +249,15 @@ class SiteCommands extends CommandsBase {
           $state['databaseId'] = $databaseId;
           $state['phpId'] = $phpId;
           $state['database'] = $this->getConfigDatabaseVariants()[$databaseId];
-          $state['projectVendor'] = $composerInfo->packageVendor;
+          try {
+            $state['projectVendor'] = $composerInfo->packageVendor;
+          }
+          catch (\Throwable $exception) {
+            $this->getLogger()->error($exception->getMessage());
+
+            return 1;
+          }
+
           foreach (MarvinUtils::stringVariants($state['projectVendor'], 'projectVendor') as $key => $value) {
             $state[$key] = $value;
           }
@@ -434,7 +454,7 @@ class SiteCommands extends CommandsBase {
             : [];
 
           $phpIds = [
-            '0802',
+            $state['phpId'],
           ];
 
           $composerInfo = $this->getComposerInfo();
@@ -503,7 +523,7 @@ class SiteCommands extends CommandsBase {
           $modulesToEnable = [
             'devel',
             'module_filter',
-            'environment_indicator_simple',
+            'environment_indicator',
             'admin_toolbar',
             'admin_toolbar_tools',
           ];
@@ -531,6 +551,7 @@ class SiteCommands extends CommandsBase {
           $fileData['profile'] = 'minimal';
           $this->fs->dumpFile($filePath, Yaml::dump($fileData, 99, 2));
 
+          // @todo Update system.site#/name based on a pattern.
           $result = $this
             ->taskExecStack()
             ->exec("$drush --yes site:install minimal --existing-config")
@@ -646,7 +667,7 @@ class SiteCommands extends CommandsBase {
    *
    * @throws \Exception
    */
-  #[CLI\Hook(
+  #[CliHook(
     type: HookManager::ARGUMENT_VALIDATOR,
     target: 'marvin:site:delete',
   )]
@@ -661,16 +682,16 @@ class SiteCommands extends CommandsBase {
    * @todo Confirmation question.
    * @todo Delete only one specific database variant.
    */
-  #[CLI\Command(name: 'marvin:site:delete')]
-  #[CLI\Help(
+  #[CliCommand(name: 'marvin:site:delete')]
+  #[CliHelp(
     description: 'Deletes one specific site.',
     synopsis: <<< 'TEXT'
       To list the available sites run the following command:
       drush --config='drush' marvin:site:list
       TEXT,
   )]
-  #[CLI\Bootstrap(level: DrupalBootLevels::ROOT)]
-  #[CLI\Argument(
+  #[CliBootstrap(level: DrupalBootLevels::ROOT)]
+  #[CliArgument(
     name: 'siteName',
     description: 'Machine-name of the site to delete.',
   )]

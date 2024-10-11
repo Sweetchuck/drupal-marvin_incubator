@@ -95,16 +95,17 @@ class SiteDeleteTask extends BaseTask implements
   protected function addTaskDeleteDirectories(): static {
     $drupalRoot = $this->getDrupalRoot();
 
-    $innerSiteDirs = $this->getSiteDirs("$drupalRoot/sites");
-    $outerSiteDirs = $this->getSiteDirs($this->getOuterSitePath());
+    $siteName = $this->getSiteName();
+    $innerSiteDir = "$drupalRoot/sites/$siteName";
+    $outerSiteDir = $this->getOuterSitePath() . "/$siteName";
 
     $this->cb
       ->addTask($this
         ->taskFilesystemStack()
-        ->chmod($innerSiteDirs, 0700, 0000, TRUE)
-        ->remove($innerSiteDirs)
-        ->chmod($outerSiteDirs, 0700, 0000, TRUE)
-        ->remove($outerSiteDirs)
+        ->chmod($innerSiteDir, 0700, 0000, TRUE)
+        ->remove($innerSiteDir)
+        ->chmod($outerSiteDir, 0700, 0000, TRUE)
+        ->remove($outerSiteDir)
       );
 
     return $this;

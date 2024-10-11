@@ -15,6 +15,7 @@ use Drush\Boot\DrupalBootLevels;
 use Drush\Commands\marvin\CommandsBase;
 use Robo\Collection\CollectionBuilder;
 use Robo\State\Data as RoboState;
+use Symfony\Component\Console\Output\OutputInterface;
 
 class ManagedDrupalExtensionCommands extends CommandsBase {
 
@@ -113,8 +114,10 @@ class ManagedDrupalExtensionCommands extends CommandsBase {
   ): CollectionBuilder {
     // @todo If not exists then download (git clone) it automatically.
     // @todo Trigger an event.
-    return $this
-      ->collectionBuilder()
+    $cb = $this->collectionBuilder();
+    $cb->setProgressIndicator(NULL);
+
+    return $cb
       ->addCode(function (RoboState $state) use ($path): int {
         $extComposer = json_decode(MarvinUtils::fileGetContents("$path/composer.json"), TRUE);
         $extName = $extComposer['name'];
@@ -134,10 +137,21 @@ class ManagedDrupalExtensionCommands extends CommandsBase {
         );
 
         $extGitBranch = $this->getGitBranch($path);
-        $this->getLogger()->warning(sprintf(
-          'composer require %s',
-          escapeshellarg("$extName:$extGitBranch-dev"),
-        ));
+
+        $this
+          ->stderr()
+          ->writeln(
+            sprintf(
+              <<< 'TEXT'
+                <info>Run the following command:</info>
+                <fg=black;bg=cyan>```
+                composer require %s
+                ```</>
+                TEXT,
+              escapeshellarg("$extName:$extGitBranch-dev"),
+            ),
+            OutputInterface::VERBOSITY_NORMAL,
+          );
 
         return 0;
       });

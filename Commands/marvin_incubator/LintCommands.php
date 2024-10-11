@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Drush\Commands\marvin_incubator;
 
+use Drupal\marvin\Attributes\PreCommandInitLintReporters as PreCommandMarvinInitLintReporters;
 use Drupal\marvin_incubator\Attributes\ValidatePackageNames;
-use Drush\Attributes as CLI;
+use Drush\Attributes\Argument as CliArgument;
+use Drush\Attributes\Bootstrap as CliBootstrap;
+use Drush\Attributes\Command as CliCommand;
+use Drush\Attributes\Help as CliHelp;
 use Drush\Boot\DrupalBootLevels;
 use Drush\Commands\marvin\LintCommandsBase;
 use Robo\Contract\TaskInterface;
@@ -17,12 +21,12 @@ class LintCommands extends LintCommandsBase {
    *
    * @todo Provide "suggestedValues" callback for "packageNames" argument.
    */
-  #[CLI\Command(name: 'marvin:lint')]
-  #[CLI\Help(
+  #[CliCommand(name: 'marvin:lint')]
+  #[CliHelp(
     description: 'Runs all the static code analyzers.',
   )]
-  #[CLI\Bootstrap(level: DrupalBootLevels::NONE)]
-  #[CLI\Argument(
+  #[CliBootstrap(level: DrupalBootLevels::NONE)]
+  #[CliArgument(
     name: 'packageNames',
     description: 'Package names',
   )]
@@ -34,6 +38,7 @@ class LintCommands extends LintCommandsBase {
       ],
     ],
   )]
+  #[PreCommandMarvinInitLintReporters]
   public function cmdLintExecute(array $packageNames): TaskInterface {
     return $this->delegate('');
   }

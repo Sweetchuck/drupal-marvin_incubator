@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace Drupal\marvin_incubator\Attributes;
 
 use Consolidation\AnnotatedCommand\Parser\CommandInfo;
-use Drush\Commands\marvin_incubator\BaseHooksCommands;
 
 /**
  * Drush command annotator.
  *
  * @code
- * use Drupal\marvin_incubator\Attributes as MarvinIncubatorCLI;
+ * use Drupal\marvin_incubator\Attributes\ValidatePackageNames as ValidateMarvinIncubatorPackageNames;
  *
- * #[MarvinIncubatorCLI\ValidatePackageNames(
+ * #[ValidateMarvinIncubatorPackageNames(
  *   locators: [
  *     [
  *       'type' => 'argument',
@@ -27,6 +26,11 @@ use Drush\Commands\marvin_incubator\BaseHooksCommands;
 class ValidatePackageNames {
 
   /**
+   * @see onHookValidateMarvinPackageNames
+   */
+  public const SELECTOR = 'validate-marvin-package-names';
+
+  /**
    * @phpstan-param array<array{type: 'option'|'argument', name: string}> $locators
    */
   public function __construct(public array $locators = []) {
@@ -38,7 +42,7 @@ class ValidatePackageNames {
   public static function handle(\ReflectionAttribute $attribute, CommandInfo $commandInfo): void {
     $args = $attribute->getArguments();
     $commandInfo->addAnnotation(
-      BaseHooksCommands::TAG_VALIDATE_MARVIN_PACKAGE_NAMES,
+      static::SELECTOR,
       json_encode([
         'locators' => $args['locators'] ?? $args[0],
       ]),

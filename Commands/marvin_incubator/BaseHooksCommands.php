@@ -10,6 +10,7 @@ use Consolidation\AnnotatedCommand\Hooks\HookManager;
 use Drupal\marvin\DatabaseVariantTrait;
 use Drupal\marvin\PhpVariantTrait;
 use Drupal\marvin\Utils as MarvinUtils;
+use Drupal\marvin_incubator\Attributes\ValidatePackageNames;
 use Drupal\marvin_incubator\CommandsBaseTrait;
 use Drupal\marvin_incubator\Utils as MarvinIncubatorUtils;
 use Drush\Attributes as CLI;
@@ -35,12 +36,6 @@ class BaseHooksCommands extends CommandsBase {
    * @see onHookValidateMarvinDatabaseId
    */
   public const TAG_VALIDATE_MARVIN_DATABASE_ID = 'validate-marvin-database-id';
-
-  /**
-   * @see \Drupal\marvin_incubator\Attributes\ValidatePackageNames
-   * @see onHookValidateMarvinPackageNames
-   */
-  public const TAG_VALIDATE_MARVIN_PACKAGE_NAMES = 'validate-marvin-package-names';
 
   public function setContainer(DefinitionContainerInterface $container): ContainerAwareInterface {
     if (!$container->has('marvin_incubator.utils')) {
@@ -75,10 +70,10 @@ class BaseHooksCommands extends CommandsBase {
 
   #[CLI\Hook(
     type: HookManager::ARGUMENT_VALIDATOR,
-    selector: self::TAG_VALIDATE_MARVIN_PACKAGE_NAMES,
+    selector: ValidatePackageNames::SELECTOR,
   )]
   public function onHookValidateMarvinPackageNames(CommandData $commandData): ?CommandError {
-    $annotationKey = self::TAG_VALIDATE_MARVIN_PACKAGE_NAMES;
+    $annotationKey = ValidatePackageNames::SELECTOR;
     $annotationData = $commandData->annotationData();
     if (!$annotationData->has($annotationKey)) {
       return NULL;
