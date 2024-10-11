@@ -503,7 +503,7 @@ class SiteCommands extends CommandsBase {
           $modulesToEnable = [
             'devel',
             'module_filter',
-            'environment_indicator_simple',
+            'environment_indicator',
             'admin_toolbar',
             'admin_toolbar_tools',
           ];
