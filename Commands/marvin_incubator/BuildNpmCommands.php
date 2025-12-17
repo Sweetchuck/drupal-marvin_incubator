@@ -14,6 +14,9 @@ use Robo\Contract\TaskInterface;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
+/**
+ * @deprecated
+ */
 class BuildNpmCommands extends NpmCommandsBase {
 
   use CommandsBaseTrait;

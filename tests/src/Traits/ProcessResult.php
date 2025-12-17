@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\marvin_incubator\Helper;
+namespace Drupal\Tests\marvin_incubator\Traits;
 
 use Symfony\Component\Process\Process;
 

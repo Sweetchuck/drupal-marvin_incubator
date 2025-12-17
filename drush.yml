@@ -1,0 +1,89 @@
+marvin:
+  ##
+  # @var string
+  ##
+  projectType: 'incubator'
+
+  ##
+  # Human readable version of the composer.json#/name
+  #
+  # @var string
+  #
+  # @todo Overwrite marvin.vendorLabel when an instance is created.
+  # @todo I don't know if anything uses this.
+  ##
+  vendorLabel: 'D11.2'
+
+  ##
+  # Human-readable version of the composer.json#/name
+  #
+  # @var string
+  ##
+  projectLabel: 'Incubator'
+
+  ##
+  # @var string
+  ##
+  reportsDir: 'reports'
+
+  ##
+  # @var string
+  ##
+  siteDirPattern: '{{ siteName }}.{{ dbId }}'
+
+  ##
+  # @var string
+  ##
+  urlPattern: 'https://{{ phpId }}-dev-{{ dbId }}-{{ siteName }}-{{ projectName }}.{{ projectVendor }}.localhost'
+
+  database:
+    variants: {  }
+      #ma1108:
+      #  connection:
+      #    driver: 'mysql'
+      #    namespace: 'Drupal\Core\Database\Driver\mysql'
+      #    username: '${env.USER}'
+      #    password: ''
+      #    host: '127.0.0.1'
+      #    port: 3306
+      #    collation: 'utf8mb4_general_ci'
+      #    database: '{{ projectVendorSnake }}__{{ projectNameSnake }}__{{ siteSnake }}'
+
+  #gitHook:
+  #  commit-msg:
+  #    rules:
+  #      subjectLine:
+  #        enabled: true
+  #        name: 'subjectLine'
+  #        pattern: "/^(Issue #[0-9]+ - .{5,})|(Merge( remote-tracking){0,1} branch '[^\\s]+?'(, '[^\\s]+?'){0,} into [^\\s]+?)(\\n|$)/u"
+  #        description: >
+  #          Subject line contains reference to the issue number followed by a short description, or the subject line
+  #          is an automatically generated message for merge commits'
+  #        examples:
+  #          'Issue #42 - Something': true
+  #          "Merge branch 'issue-42' into master": true
+  #          "Merge branch 'issue-42', 'issue-43' into master": true
+  #          "Merge remote-tracking branch 'issue-42' into master": true
+  #          "Merge remote-tracking branch 'issue-42', 'issue-43' into master": true
+
+  ##
+  # Managed Drupal Extensions.
+  ##
+  mde:
+    ##
+    # If TRUE then the managed Drupal extensions will be detected automatically.
+    #
+    # Auto-detection pickups every Drupal extensions up which managed by Git,
+    # and symlinked under to Drupal root from outside of the project root.
+    # Otherwise only those extension will be managed which are explicitly listed
+    # in the ./managedDrupalExtension.package configuration.
+    #
+    # @var bool
+    #
+    # @todo Currently this option is ignored.
+    ##
+    autodetect: true
+
+    packages:
+      default: {  }
+      #drupal/my_module_01: {  }

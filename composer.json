@@ -29,24 +29,23 @@
         "drupal/marvin_product": "*"
     },
     "require": {
-        "php": ">=8.3",
+        "php": ">=8.4",
         "ext-dom": "*",
         "ext-json": "*",
-        "drupal/marvin": "4.x-dev",
+        "drupal/marvin": "11.3.x-dev",
         "sweetchuck/utils": "2.x-dev"
     },
     "require-dev": {
-        "drush/drush": "^13.0",
+        "drush/drush": "^13.7",
         "mikey179/vfsstream": "^1.6",
         "symfony/finder": "^7.0",
         "weitzman/drupal-test-traits": "^2.1"
     },
     "suggest": {
-        "drush/drush": "^13.0"
+        "drush/drush": "^13.7"
     },
     "autoload": {
         "psr-4": {
-            "Drush\\Commands\\marvin_incubator\\": "Commands/marvin_incubator/",
             "Drupal\\marvin_incubator\\": "src/"
         }
     },

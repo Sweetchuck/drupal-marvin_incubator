@@ -93,7 +93,7 @@ class SiteCreateTask extends BaseTask implements
     return $this;
   }
 
-  protected string $uriPattern = 'http://{{ phpId }}.dev.{{ dbId }}.{{ siteName }}.marvin_incubator.d09.localhost:1080';
+  protected string $uriPattern = 'http://{{ phpId }}.dev.{{ dbId }}.{{ siteName }}.marvin_incubator.d1102.localhost:1080';
 
   public function getUriPattern(): string {
     return $this->uriPattern;

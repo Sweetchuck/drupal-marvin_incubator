@@ -4,21 +4,31 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\marvin_incubator\Unit;
 
+use Drupal\marvin\Utils as MarvinUtils;
 use Drupal\marvin_incubator\Utils as MarvinIncubatorUtils;
-use Drupal\marvin_incubator\Utils;
 use org\bovigo\vfs\vfsStream;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Sweetchuck\Utils\FileSystemUtils;
 use Symfony\Component\Filesystem\Path;
 
-/**
- * @covers \Drupal\marvin_incubator\Utils
- */
+#[CoversClass(MarvinIncubatorUtils::class)]
 class UtilsTest extends TestCase {
+
+  protected function createInstance(): MarvinIncubatorUtils {
+    return new MarvinIncubatorUtils(
+      new MarvinUtils(
+        new FileSystemUtils(),
+      ),
+    );
+  }
 
   /**
    * @phpstan-return array<string, mixed>
    */
-  public function casesCollectManagedDrupalExtensions(): array {
+  public static function casesCollectManagedDrupalExtensions(): array {
     $vfsRoot = 'vfs://testCollectManagedDrupalExtensions';
 
     return [
@@ -35,18 +45,50 @@ class UtilsTest extends TestCase {
           'v1/profile_01_outside_git' => [
             'name' => 'v1/profile_01_outside_git',
             'path' => "$vfsRoot/dir/outside/v1/profile_01",
+            'projectVendor' => 'v1',
+            'projectName' => 'profile_01_outside_git',
+            'type' => 'profile',
+            'pathRelative' => null,
+            'pathInstalled' => null,
+            'composer' => [
+              'type' => 'drupal-profile',
+            ],
           ],
           'v1/module_01_outside_git' => [
             'name' => 'v1/module_01_outside_git',
             'path' => "$vfsRoot/dir/outside/v1/module_01",
+            'projectVendor' => 'v1',
+            'projectName' => 'module_01_outside_git',
+            'type' => 'module',
+            'pathRelative' => null,
+            'pathInstalled' => 'vfs://testCollectManagedDrupalExtensions/dir/inside/modules/contrib/module_01_outside_git',
+            'composer' => [
+              'type' => 'drupal-module',
+            ],
           ],
           'v1/theme_01_outside_git' => [
             'name' => 'v1/theme_01_outside_git',
             'path' => "$vfsRoot/dir/outside/v1/theme_01",
+            'projectVendor' => 'v1',
+            'projectName' => 'theme_01_outside_git',
+            'type' => 'theme',
+            'pathRelative' => null,
+            'pathInstalled' => 'vfs://testCollectManagedDrupalExtensions/dir/inside/themes/contrib/theme_01_outside_git',
+            'composer' => [
+              'type' => 'drupal-theme',
+            ],
           ],
           'v1/drush_01_outside_git' => [
             'name' => 'v1/drush_01_outside_git',
             'path' => "$vfsRoot/dir/outside/v1/drush_01",
+            'projectVendor' => 'v1',
+            'projectName' => 'drush_01_outside_git',
+            'type' => 'drush',
+            'pathRelative' => null,
+            'pathInstalled' => 'drush/Commands/contrib/drush_01_outside_git',
+            'composer' => [
+              'type' => 'drupal-drush',
+            ],
           ],
         ],
         "$vfsRoot/dir/inside",
@@ -128,28 +170,35 @@ class UtilsTest extends TestCase {
    *
    * @dataProvider casesCollectManagedDrupalExtensions
    */
+  #[Test]
+  #[DataProvider('casesCollectManagedDrupalExtensions')]
   public function testCollectManagedDrupalExtensions(
     array $expected,
     string $projectRootDir,
     string $drupalRootDir,
     array $composerLock,
     array $packagePaths,
-    array $vfsStructure
+    array $vfsStructure,
   ): void {
     vfsStream::setup(__FUNCTION__, NULL, $vfsStructure);
 
-    $utils = new MarvinIncubatorUtils();
+    $utils = $this->createInstance();
 
     static::assertEquals(
       $expected,
-      $utils->collectManagedDrupalExtensions($projectRootDir, $drupalRootDir, $composerLock, $packagePaths)
+      $utils->collectManagedDrupalExtensions(
+        $projectRootDir,
+        $drupalRootDir,
+        $composerLock,
+        $packagePaths,
+      )
     );
   }
 
   /**
    * @phpstan-return array<string, mixed>
    */
-  public function casesGetSiteDirs(): array {
+  public static function casesGetSiteDirs(): array {
     return [
       'basic' => [
         [
@@ -183,22 +232,23 @@ class UtilsTest extends TestCase {
    * @param string[] $expected
    * @param string $sitesDir
    * @param array<string, mixed> $vfsStructure
-   *
-   * @dataProvider casesGetSiteDirs
    */
+  #[Test]
+  #[DataProvider('casesGetSiteDirs')]
   public function testGetSiteDirs(array $expected, string $sitesDir, array $vfsStructure): void {
     $vfs = vfsStream::setup(__FUNCTION__, NULL, $vfsStructure);
     $sitesDir = Path::join($vfs->url(), $sitesDir);
 
-    static::assertTrue(is_dir($sitesDir));
+    $utils = $this->createInstance();
 
-    static::assertEquals($expected, Utils::getSiteDirs($sitesDir));
+    static::assertTrue(is_dir($sitesDir));
+    static::assertEquals($expected, $utils->getSiteDirs($sitesDir));
   }
 
   /**
    * @phpstan-return array<string, mixed>
    */
-  public function casesGetSiteNames(): array {
+  public static function casesGetSiteNames(): array {
     return [
       'empty' => [
         [],
@@ -221,11 +271,12 @@ class UtilsTest extends TestCase {
   /**
    * @param string[] $expected
    * @param string[] $siteDirs
-   *
-   * @dataProvider casesGetSiteNames
    */
+  #[Test]
+  #[DataProvider('casesGetSiteNames')]
   public function testGetSiteNames(array $expected, array $siteDirs): void {
-    static::assertSame($expected, Utils::getSiteNames($siteDirs));
+    $utils = $this->createInstance();
+    static::assertSame($expected, $utils->getSiteNames($siteDirs));
   }
 
   /**

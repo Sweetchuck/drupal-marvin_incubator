@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\marvin_incubator\Integration;
+namespace Drupal\Tests\marvin_composer_incubator\Functional\Drush\Commands;
 
 use Drush\TestTraits\DrushTestTrait;
 use Symfony\Component\Filesystem\Filesystem;

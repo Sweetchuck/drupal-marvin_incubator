@@ -8,18 +8,17 @@ use Consolidation\AnnotatedCommand\CommandError;
 use Drupal\marvin\Utils as MarvinUtils;
 use Symfony\Component\String\UnicodeString;
 
-class Utils implements UtilsInterface {
+class Utils {
 
-  public static function marvinIncubatorDir(): string {
+  public function __construct(
+    protected MarvinUtils $marvinUtils,
+  ) {
+  }
+
+  public function marvinIncubatorDir(): string {
     return dirname(__DIR__);
   }
 
-  /**
-   * {@inheritdoc}
-   *
-   * @todo Make this method static, or the other ones non-static.
-   * @todo Maybe $rootProjectDir instead of $drupalRootDir.
-   */
   public function collectManagedDrupalExtensions(
     string $rootDir,
     string $drupalRootDir,
@@ -34,7 +33,7 @@ class Utils implements UtilsInterface {
       foreach (['packages', 'packages-dev'] as $lockKey) {
         if (file_exists("$packagePath/.git")
           && isset($composerLock[$lockKey][$packageName])
-          && MarvinUtils::isDrupalPackage($composerLock[$lockKey][$packageName])
+          && $this->marvinUtils->isDrupalPackage($composerLock[$lockKey][$packageName])
           && !str_starts_with($packagePath, $rootDir . DIRECTORY_SEPARATOR)
         ) {
           $type = preg_replace(
@@ -72,9 +71,9 @@ class Utils implements UtilsInterface {
    * @param string $sitesDir
    *   Example: "path/to/drupal_root/sites".
    *
-   * @return string[]
+   * @return array<string>
    */
-  public static function getSiteDirs(string $sitesDir): array {
+  public function getSiteDirs(string $sitesDir): array {
     $sites = [];
 
     $dirIterator = new \DirectoryIterator($sitesDir);
@@ -96,11 +95,13 @@ class Utils implements UtilsInterface {
   }
 
   /**
-   * @param string[] $siteDirs
+   * @param array<string> $siteDirs
    *
-   * @return string[]
+   * @return array<string>
+   *
+   * @todo This should be ::parseSiteDir(string $siteDir): array{name: string, dbId: string}.
    */
-  public static function getSiteNames(array $siteDirs): array {
+  public function getSiteNames(array $siteDirs): array {
     $siteNames = [];
     foreach ($siteDirs as $siteDir) {
       $siteNames[] = explode('.', basename($siteDir))[0];
@@ -109,7 +110,7 @@ class Utils implements UtilsInterface {
     return array_unique($siteNames);
   }
 
-  public static function boolToString(bool $value, bool $uppercase = TRUE): string {
+  public function boolToString(bool $value, bool $uppercase = TRUE): string {
     $string = var_export($value, TRUE);
 
     return $uppercase ? mb_strtoupper($string) : $string;
@@ -137,7 +138,7 @@ class Utils implements UtilsInterface {
   }
 
   /**
-   * @return string[]
+   * @return array<string>
    */
   protected function getNamedRegexpPatterns(): array {
     return [
