@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace Drupal\marvin_incubator;
 
+use Drupal\marvin\ContainerInitializer as ContainerInitializerMarvin;
 use Drupal\marvin\ContainerInitializerBase;
 use Drupal\marvin\ProcessFactoryInterface;
 use Drupal\marvin_incubator\Package\Handler;
-use Psr\Container\ContainerInterface;
 use Drupal\marvin\Utils as MarvinUtils;
 use Symfony\Component\Filesystem\Filesystem;
 
 class ContainerInitializer extends ContainerInitializerBase {
 
+  /**
+   * {@inheritdoc}
+   */
   #[\Override]
-  public static function isInitialized(ContainerInterface $container): bool {
-    return $container->has(Utils::class);
+  public static function getDependencies(): array {
+    return [
+      ContainerInitializerMarvin::class,
+    ];
   }
 
   #[\Override]
